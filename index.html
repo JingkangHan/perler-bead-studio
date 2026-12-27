@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#5856d6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="拼豆工坊" />
+  <meta name="description" content="免费在线拼豆图纸生成器：导入图片自动匹配 MARD/COCO/漫漫/Artkal/Perler/Hama 真实色号，支持自由指定尺寸、圆孔实景预览、手动改色与高清施工图纸导出。" />
+  <meta property="og:title" content="拼豆工坊 · 智能拼豆图纸生成器" />
+  <meta property="og:description" content="上传图案一键生成带色号与坐标的拼豆施工图纸，内置 MARD 等 8 套主流品牌色卡，电脑手机打开即用。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ededfc'/%3E%3Ccircle cx='21' cy='21' r='10' fill='%23ff6b6b'/%3E%3Ccircle cx='21' cy='21' r='4' fill='%23ededfc'/%3E%3Ccircle cx='43' cy='21' r='10' fill='%23ffd166'/%3E%3Ccircle cx='43' cy='21' r='4' fill='%23ededfc'/%3E%3Ccircle cx='21' cy='43' r='10' fill='%2306d6a0'/%3E%3Ccircle cx='21' cy='43' r='4' fill='%23ededfc'/%3E%3Ccircle cx='43' cy='43' r='10' fill='%235856d6'/%3E%3Ccircle cx='43' cy='43' r='4' fill='%23ededfc'/%3E%3C/svg%3E" />
+  <title>拼豆工坊 · Perler Bead Studio — 智能拼豆图纸生成器</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <span class="bead-dot b1"></span>
+        <span class="bead-dot b2"></span>
+        <span class="bead-dot b3"></span>
+        <span class="bead-dot b4"></span>
+      </div>
+      <div class="brand-text">
+        <h1>拼豆工坊 <span class="badge-pro">Studio</span></h1>
+        <p>图案转拼豆施工图纸 · 多品牌真实色卡 · 自由尺寸与二次微调</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <label class="btn btn-outline" for="fileInput" title="支持 PNG/JPG/WEBP/GIF，也可直接 Ctrl+V 粘贴截图">
+        <span>📂 上传图案</span>
+      </label>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+      <button class="btn btn-ghost" id="btnOpenExportQuick" type="button" title="导出高清带色号施工图或实景预览图">
+        <span>📥 导出图纸</span>
+      </button>
+      <button class="btn btn-ghost" id="btnShareApp" type="button" title="复制在线链接或分享给好友">
+        <span>🔗 分享</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 移动端底部切换标签（仅窄屏显示） -->
+  <nav class="mobile-tabs" id="mobileTabs">
+    <button type="button" class="m-tab" data-panel="left">⚙️ 参数与尺寸</button>
+    <button type="button" class="m-tab active" data-panel="center">🎨 画板预览</button>
+    <button type="button" class="m-tab" data-panel="right">📊 色号清单</button>
+  </nav>
+
+  <!-- 主工作区：左参数 · 中画布 · 右色卡与统计 -->
+  <main class="studio-layout">
+    <!-- 左侧面板：图案导入、预处理、尺寸与色卡 -->
+    <aside class="panel panel-left" id="panelLeft">
+      <!-- 1. 图案来源与裁剪 -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. 图案导入与裁剪</h2>
+          <span class="hint-tag">支持 Ctrl+V 粘贴</span>
+        </div>
+
+        <div class="upload-dropzone" id="dropzone">
+          <div class="preview-thumb-wrap">
+            <canvas id="sourceThumbCanvas" width="120" height="120"></canvas>
+          </div>
+          <div class="upload-meta">
+            <div class="source-name" id="sourceNameLabel">示例：橘猫团子</div>
+            <div class="source-dim" id="sourceDimLabel">原始尺寸: -- × --</div>
+            <div class="upload-btns">
+              <label for="fileInput" class="btn btn-sm btn-primary">更换图片</label>
+              <button type="button" class="btn btn-sm btn-outline" id="btnOpenCrop">✂️ 裁剪框选</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="preset-samples">
+          <span class="sub-label">一键体验示例：</span>
+          <div class="sample-pills">
+            <button type="button" class="pill active" data-sample="cat">🐱 橘猫</button>
+            <button type="button" class="pill" data-sample="mushroom">🍄 蘑菇</button>
+            <button type="button" class="pill" data-sample="star">⭐ 星星</button>
+            <button type="button" class="pill" data-sample="heart">💖 爱心</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 图纸尺寸指定 -->
+      <section class="card">
+        <div class="card-header">
+          <h2>2. 图纸尺寸指定（颗数）</h2>
+          <button type="button" class="btn-link" id="btnLockRatio" title="锁定或解锁原图长宽比例">
+            🔒 已锁比例
+          </button>
+        </div>
+
+        <div class="size-inputs-row">
+          <div class="input-group">
+            <label for="inputWidth">宽度 (列 W)</label>
+            <div class="num-stepper">
+              <button type="button" class="step-btn" data-step="w-1">−</button>
+              <input type="number" id="inputWidth" min="5" max="220" value="32" />
+              <button type="button" class="step-btn" data-step="w+1">+</button>
+            </div>
+          </div>
+
+          <span class="size-mul">×</span>
+
+          <div class="input-group">
+            <label for="inputHeight">高度 (行 H)</label>
+            <div class="num-stepper">
+              <button type="button" class="step-btn" data-step="h-1">−</button>
+              <input type="number" id="inputHeight" min="5" max="220" value="32" />
+              <button type="button" class="step-btn" data-step="h+1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <span>快速缩放尺寸</span>
+            <span class="mono-val" id="sizeSummaryBadge">32 × 32 颗</span>
+          </div>
+          <input type="range" id="sliderBaseSize" min="10" max="150" value="32" />
+        </div>
+
+        <div class="board-presets">
+          <span class="sub-label">常用拼豆板快捷规格（按长边适配）：</span>
+          <div class="preset-grid">
+            <button type="button" class="chip" data-size="20" title="20×20 迷你钥匙扣/小挂件">20格 挂件</button>
+            <button type="button" class="chip" data-size="29" title="5mm 标准单块方板 (29×29)">29格 中板</button>
+            <button type="button" class="chip" data-size="50" title="50×50 通用大板">50格 大板</button>
+            <button type="button" class="chip" data-size="52" title="2.6mm 标准单块大板 (52×52)">52格 大板</button>
+            <button type="button" class="chip" data-size="58" title="5mm 四块中板拼接 (58×58)">58格 四拼</button>
+            <button type="button" class="chip" data-size="104" title="2.6mm 四块大板拼接 (104×104)">104格 四拼</button>
+          </div>
+        </div>
+
+        <div class="physical-size-box" id="physicalSizeInfo">
+          <div>📏 <b>2.6mm 迷你豆</b>：约 <span id="physMini">8.3 × 8.3 cm</span></div>
+          <div>📏 <b>5.0mm 标准豆</b>：约 <span id="physMidi">16.0 × 16.0 cm</span></div>
+        </div>
+      </section>
+
+      <!-- 3. 拼豆品牌色卡与色彩归并 -->
+      <section class="card">
+        <div class="card-header">
+          <h2>3. 品牌色卡与色彩匹配</h2>
+        </div>
+
+        <div class="form-field">
+          <label for="selectPalette">拼豆品牌色卡</label>
+          <select id="selectPalette"></select>
+          <p class="field-desc" id="paletteDescText">国内最通用的标准拼豆色号，不含透明/珠光特殊豆</p>
+        </div>
+
+        <div class="form-field">
+          <label for="selectSampling">像素采样模式</label>
+          <select id="selectSampling">
+            <option value="box" selected>区块平均采样（推荐：适合插画/照片/表情包）</option>
+            <option value="nearest">中心最近邻采样（适合原生像素画，边缘锐利）</option>
+          </select>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="sliderMerge">相近色合并阈值（减少杂色豆）</label>
+            <span class="mono-val" id="valMerge">6</span>
+          </div>
+          <input type="range" id="sliderMerge" min="0" max="32" step="1" value="6" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="sliderMaxColors">颜色种类上限（0 为不限）</label>
+            <span class="mono-val" id="valMaxColors">不限</span>
+          </div>
+          <input type="range" id="sliderMaxColors" min="0" max="64" step="1" value="0" />
+        </div>
+      </section>
+
+      <!-- 4. 图片预处理（去背景 & 色彩微调） -->
+      <section class="card">
+        <div class="card-header">
+          <h2>4. 图片预处理与抠背景</h2>
+          <button type="button" class="btn-link" id="btnResetPreprocess">重置参数</button>
+        </div>
+
+        <div class="toggle-row">
+          <label class="switch-label" for="chkRemoveBg">
+            <input type="checkbox" id="chkRemoveBg" />
+            <span>✨ 自动去除纯色背景</span>
+          </label>
+          <div class="bg-color-pick" id="bgPickGroup">
+            <input type="color" id="inputBgColor" value="#ffffff" title="要去除的背景颜色" />
+            <button type="button" class="btn btn-xs btn-outline" id="btnAutoDetectBg" title="自动识别四角背景色">四角识色</button>
+          </div>
+        </div>
+
+        <div id="bgOptionsWrap" class="sub-controls hidden">
+          <div class="form-field compact">
+            <label for="selectBgMode">去背景范围</label>
+            <select id="selectBgMode">
+              <option value="flood" selected>边缘连通抠图（保留图案内部同色高光/眼白）</option>
+              <option value="global">全局颜色剔除（连同内部封闭背景一并去除）</option>
+            </select>
+          </div>
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>背景色容差</span>
+              <span class="mono-val" id="valBgTol">28</span>
+            </div>
+            <input type="range" id="sliderBgTol" min="2" max="110" value="28" />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <span>亮度调节</span>
+            <span class="mono-val" id="valBrightness">0</span>
+          </div>
+          <input type="range" id="sliderBrightness" min="-50" max="50" value="0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <span>对比度调节</span>
+            <span class="mono-val" id="valContrast">0</span>
+          </div>
+          <input type="range" id="sliderContrast" min="-50" max="50" value="0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <span>饱和度调节</span>
+            <span class="mono-val" id="valSaturation">0</span>
+          </div>
+          <input type="range" id="sliderSaturation" min="-50" max="50" value="0" />
+        </div>
+      </section>
+    </aside>
+
+    <!-- 中间主画板工作区 -->
+    <section class="workspace-center" id="panelCenter">
+      <!-- 顶部视图模式与编辑工具栏 -->
+      <div class="canvas-toolbar">
+        <!-- 视图切换：施工方格 vs 圆孔立体拼豆 vs 熨烫效果 -->
+        <div class="view-switcher" role="tablist" aria-label="预览模式切换">
+          <button type="button" class="view-btn active" data-view="blueprint" title="带网格与色号的施工图纸模式">
+            📐 施工图纸
+          </button>
+          <button type="button" class="view-btn" data-view="beads3d" title="模拟圆孔立体拼豆实景质感">
+            🔘 圆孔实景
+          </button>
+          <button type="button" class="view-btn" data-view="ironed" title="模拟熨烫融合后的成品效果">
+            🔥 熨烫成品
+          </button>
+        </div>
+
+        <!-- 手动微调工具组 -->
+        <div class="tool-group" role="toolbar" aria-label="手动微调工具">
+          <button type="button" class="tool-btn active" data-tool="pan" title="抓手平移画布（按住空格或鼠标中键亦可拖动）">
+            🖐️ 浏览
+          </button>
+          <button type="button" class="tool-btn" data-tool="pencil" title="画笔：点击或拖动修改单颗豆子颜色">
+            ✏️ 画笔
+          </button>
+          <button type="button" class="tool-btn" data-tool="bucket" title="油漆桶：将相连同色区域替换为当前画笔色号">
+            🎨 填色
+          </button>
+          <button type="button" class="tool-btn" data-tool="eraser" title="橡皮擦：擦除多余豆子变为空白格">
+            🧽 橡皮
+          </button>
+          <button type="button" class="tool-btn" data-tool="picker" title="吸管：吸取画板上某颗豆子的色号">
+            💧 吸管
+          </button>
+          <span class="tool-sep"></span>
+          <button type="button" class="icon-btn" id="btnUndo" title="撤销修改 (Ctrl+Z)" disabled>↩️</button>
+          <button type="button" class="icon-btn" id="btnRedo" title="重做修改 (Ctrl+Y)" disabled>↪️</button>
+        </div>
+
+        <!-- 当前画笔色号指示器 -->
+        <div class="active-brush-pill" id="activeBrushDisplay" title="点击可在右侧色卡库中切换画笔色号">
+          <span class="brush-swatch" id="brushSwatch"></span>
+          <span class="brush-code" id="brushCodeText">H7</span>
+        </div>
+      </div>
+
+      <!-- 辅助显示控制条 -->
+      <div class="canvas-subbar">
+        <div class="subbar-left">
+          <label class="mini-check">
+            <input type="checkbox" id="chkShowCodes" checked />
+            <span>格内色号</span>
+          </label>
+          <label class="mini-check">
+            <input type="checkbox" id="chkShowRuler" checked />
+            <span>坐标标尺</span>
+          </label>
+          <label class="mini-check">
+            <input type="checkbox" id="chkShowGrid" checked />
+            <span>网格线</span>
+          </label>
+          <div class="board-guide-select">
+            <span>分板线:</span>
+            <select id="selectBoardGuide">
+              <option value="10" selected>每 10 格加粗</option>
+              <option value="29">29×29 (5mm中板)</option>
+              <option value="50">50×50 (通用大板)</option>
+              <option value="52">52×52 (2.6mm大板)</option>
+              <option value="0">不加粗</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="subbar-right">
+          <div id="highlightBanner" class="highlight-banner hidden">
+            <span>🔍 正在高亮定位: <b id="highlightCodeName">A1</b></span>
+            <button type="button" class="btn-clear-hl" id="btnClearHighlight">取消高亮</button>
+          </div>
+          <span class="hover-coord" id="hoverInfoText">坐标: -- , --</span>
+        </div>
+      </div>
+
+      <!-- 核心交互画布视口 -->
+      <div class="canvas-viewport" id="canvasViewport">
+        <canvas id="mainBoardCanvas"></canvas>
+
+        <!-- 原图悬浮小窗参考 -->
+        <div class="floating-ref" id="floatingRefCard">
+          <div class="ref-head">
+            <span>原图参考</span>
+            <button type="button" id="btnToggleRef" title="收起/展开原图参考">−</button>
+          </div>
+          <canvas id="floatingRefCanvas" width="110" height="110"></canvas>
+        </div>
+
+        <!-- 悬浮缩放控制器 -->
+        <div class="zoom-controls">
+          <button type="button" id="btnZoomOut" title="缩小">−</button>
+          <span id="zoomPercentText">100%</span>
+          <button type="button" id="btnZoomIn" title="放大">+</button>
+          <button type="button" id="btnZoomFit" title="适应窗口大小">适应窗口</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧面板：用量统计、色号高亮定位、画笔选色与导出 -->
+    <aside class="panel panel-right" id="panelRight">
+      <!-- 统计概览与主导出按钮 -->
+      <section class="card stats-card">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">总用豆量</span>
+            <strong class="stat-num" id="statTotalBeads">0</strong>
+            <span class="stat-unit">颗</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">色号种类</span>
+            <strong class="stat-num" id="statColorTypes">0</strong>
+            <span class="stat-unit">种</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">图纸规格</span>
+            <strong class="stat-num" id="statDimensions">32×32</strong>
+            <span class="stat-unit" id="statBoardsNeed">约 1 块大板</span>
+          </div>
+        </div>
+
+        <div class="export-cta-group">
+          <button type="button" class="btn btn-primary btn-block" id="btnOpenExport">
+            📥 导出高清施工图纸 (PNG)
+          </button>
+          <div class="export-sub-btns">
+            <button type="button" class="btn btn-sm btn-outline" id="btnExportPreviewImg" title="导出当前圆孔实景/熨烫效果图">
+              🖼️ 导出实景图
+            </button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnCopyBomText" title="复制色号与颗数采购清单文本">
+              📋 复制配豆表
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧双页签：已用色号清单 vs 品牌全色卡选色器 -->
+      <section class="card bom-card">
+        <div class="right-subtabs">
+          <button type="button" class="r-tab active" data-rtab="bom">
+            📊 用量清单 (<span id="bomTabCount">0</span>)
+          </button>
+          <button type="button" class="r-tab" data-rtab="palette">
+            🎨 品牌色卡库 (<span id="paletteTabCount">221</span>)
+          </button>
+        </div>
+
+        <!-- 页签1：已用色号用量统计表 -->
+        <div class="rtab-pane active" id="paneBom">
+          <div class="bom-tip">
+            💡 点击任意色号可在图纸中<b>高亮定位</b>并设为画笔；点击「换色」可整组替换缺货豆子。
+          </div>
+          <div class="bom-list" id="bomListContainer"></div>
+        </div>
+
+        <!-- 页签2：当前品牌完整色卡库（用于画笔改色） -->
+        <div class="rtab-pane" id="panePalette">
+          <div class="palette-search-bar">
+            <input type="text" id="inputSearchColor" placeholder="搜索色号或名称 (如 H7, A12, White)..." />
+          </div>
+          <div class="palette-group-pills" id="paletteGroupPills"></div>
+          <div class="palette-swatch-grid" id="paletteSwatchGrid"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- 弹窗1：图片裁剪框选 Modal -->
+  <div class="modal-backdrop hidden" id="cropModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>✂️ 裁剪与框选图案区域</h3>
+        <button type="button" class="modal-close" id="btnCloseCrop">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="crop-toolbar">
+          <span>裁剪比例：</span>
+          <button type="button" class="chip active" data-crop-ratio="free">自由框选</button>
+          <button type="button" class="chip" data-crop-ratio="1">1 : 1 正方形</button>
+          <button type="button" class="chip" data-crop-ratio="1.3333">4 : 3 横版</button>
+          <button type="button" class="chip" data-crop-ratio="0.75">3 : 4 竖版</button>
+          <button type="button" class="btn btn-xs btn-outline" id="btnResetCropFull">铺满全图</button>
+        </div>
+        <div class="crop-stage-wrap" id="cropStageWrap">
+          <canvas id="cropCanvas"></canvas>
+        </div>
+        <p class="crop-hint">拖动选框内部可平移位置，拖动四周控制点可调整裁剪范围。</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btnCancelCrop">取消</button>
+        <button type="button" class="btn btn-primary" id="btnApplyCrop">确认裁剪并生成图纸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗2：批量替换色号 Modal -->
+  <div class="modal-backdrop hidden" id="replaceColorModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>🔄 整组替换拼豆色号</h3>
+        <button type="button" class="modal-close" id="btnCloseReplace">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="replace-source-banner" id="replaceSourceInfo"></div>
+        <div class="palette-search-bar">
+          <input type="text" id="inputSearchReplace" placeholder="搜索目标色号（默认按颜色相近度排序推荐）..." />
+        </div>
+        <div class="replace-target-list" id="replaceTargetList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗3：高清施工图纸导出选项与预览 Modal -->
+  <div class="modal-backdrop hidden" id="exportModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>📥 导出高清拼豆施工图纸</h3>
+        <button type="button" class="modal-close" id="btnCloseExport">✕</button>
+      </div>
+      <div class="modal-body export-modal-body">
+        <div class="export-settings-col">
+          <div class="form-field">
+            <label for="exportTitleInput">图纸标题</label>
+            <input type="text" id="exportTitleInput" value="拼豆图纸 - 橘猫团子" maxlength="40" />
+          </div>
+
+          <div class="form-field">
+            <label for="exportStyleSelect">图纸视觉样式</label>
+            <select id="exportStyleSelect">
+              <option value="blueprint" selected>标准方格施工图（清晰色号 + 四周坐标轴）</option>
+              <option value="beads3d">圆孔立体拼豆图（实景圆豆 + 可选色号叠加）</option>
+              <option value="ironed">熨烫融合效果图（成品预览 + 底部色卡统计）</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="exportCellSizeSelect">单格清晰度（分辨率）</label>
+            <select id="exportCellSizeSelect">
+              <option value="24">紧凑尺寸 (24px/格 · 适合超大图纸)</option>
+              <option value="32" selected>高清标准 (32px/格 · 打印/平板看图推荐)</option>
+              <option value="42">超清巨幅 (42px/格 · 放大细节极度锐利)</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="exportMajorGridSelect">大格分块加粗线</label>
+            <select id="exportMajorGridSelect">
+              <option value="10" selected>每 10 × 10 格加粗（方便数豆定位）</option>
+              <option value="29">每 29 × 29 格加粗（对应 5mm 标准中板）</option>
+              <option value="50">每 50 × 50 格加粗（对应 50格通用大板）</option>
+              <option value="52">每 52 × 52 格加粗（对应 2.6mm 迷你豆大板）</option>
+              <option value="0">不显示分块加粗线</option>
+            </select>
+          </div>
+
+          <div class="export-checks">
+            <label class="mini-check">
+              <input type="checkbox" id="exportChkCodes" checked />
+              <span>格子内标注色号文字 (如 A12 / H7)</span>
+            </label>
+            <label class="mini-check">
+              <input type="checkbox" id="exportChkRuler" checked />
+              <span>四周显示行列坐标编号</span>
+            </label>
+            <label class="mini-check">
+              <input type="checkbox" id="exportChkBom" checked />
+              <span>底部附带色号用量统计与勾选框</span>
+            </label>
+          </div>
+
+          <div class="export-res-estimate" id="exportResEstimate">
+            预计导出图片分辨率：-- × -- px
+          </div>
+        </div>
+
+        <div class="export-preview-col">
+          <div class="export-preview-box">
+            <canvas id="exportPreviewCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnExportCsv">📄 下载配豆表 (.CSV)</button>
+        <button type="button" class="btn btn-primary" id="btnDownloadBlueprint">💾 保存高清图纸 (.PNG)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- 脚本按序加载（支持直接双击 file:// 离线打开及本地 HTTP 服务） -->
+  <script src="js/palettes.js"></script>
+  <script src="js/colorEngine.js"></script>
+  <script src="js/samples.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
